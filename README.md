@@ -1,6 +1,24 @@
 # OrderFlow — Full-Stack Enterprise Orders & Billing Platform
 
+[![Live Portal](https://img.shields.io/badge/Live%20React%20Portal-Render-46E3B7?style=for-the-badge&logo=render&logoColor=white)](https://orderflow-web-z4rr.onrender.com)
+[![API Swagger](https://img.shields.io/badge/Live%20API%20Swagger-ASP.NET%208-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)](https://orderflow-api-lpzw.onrender.com/swagger)
+[![CI/CD](https://img.shields.io/github/actions/workflow/status/LeoLakshman/orderflow-dotnet-react/ci.yml?branch=main&style=for-the-badge&label=CI%2FCD)](https://github.com/LeoLakshman/orderflow-dotnet-react/actions)
+[![React 18](https://img.shields.io/badge/React%2018-TypeScript-61DAFB?style=for-the-badge&logo=react&logoColor=black)](frontend/)
+[![Redis](https://img.shields.io/badge/Redis-Read--Through%20Cache-DC382D?style=for-the-badge&logo=redis&logoColor=white)](backend/OrderFlow.Api/Services/CacheService.cs)
+
 A production-grade full-stack application built with **ASP.NET Core 8**, **Entity Framework Core**, **SQL Server 2022** (with automatic `USE_SQLITE=true` fallback), **Redis read-through caching**, and a **React 18 + TypeScript + Vite** frontend orchestrated with **Docker Compose** and **GitHub Actions CI/CD**.
+
+---
+
+## Live Interactive Demo
+
+| Surface | Live URL | What to Try |
+| :--- | :--- | :--- |
+| **OrderFlow React Portal** | https://orderflow-web-z4rr.onrender.com | Create new multi-line-item orders, filter/search orders, mark invoices paid, and watch live `X-Cache: MISS` → `HIT` badges & cache hit ratio updates |
+| **ASP.NET Core 8 Swagger UI** | https://orderflow-api-lpzw.onrender.com/swagger | Explore interactive OpenAPI docs and execute REST endpoints directly |
+| **API Health & Cache Probe** | https://orderflow-api-lpzw.onrender.com/health | Inspect live database and Render Redis (`orderflow-redis`) connectivity |
+
+> **Note:** `orderflow-api` runs on Render Free Tier — if idle for 15+ minutes, allow ~30–60s on the first request for the API container to wake up.
 
 ---
 
@@ -67,6 +85,7 @@ orderflow-dotnet-react/
 │   ├── Dockerfile
 │   └── nginx.conf
 ├── .github/workflows/ci.yml            # Runs dotnet test, npm test/build, and docker build
+├── render.yaml                         # Render Blueprint (Redis + API + Static Site)
 ├── docker-compose.yml                  # SQL Server 2022 + Redis + API + Nginx/React Web
 └── .env.example
 ```
@@ -80,7 +99,7 @@ orderflow-dotnet-react/
 | `GET` | `/api/orders` | Paginated & filtered orders (`search`, `status`, `page`, `pageSize`) | Read-through Redis (`X-Cache: HIT\|MISS`, `X-Response-Time-Ms`) |
 | `GET` | `/api/orders/{id}` | Single order with line items and linked invoice | Read-through Redis (`X-Cache: HIT\|MISS`) |
 | `POST` | `/api/orders` | Transactional order creation, stock decrement, invoice issuance | Invalidates order & analytics caches |
-| `PATCH` | `/api/orders/{id}/status` | Transition order status (`Pending` -> `Processing` -> `Fulfilled` -> `Invoiced`) | Invalidates caches & records `FulfilledAt` |
+| `PATCH` | `/api/orders/{id}/status` | Transition order status (`Pending` → `Processing` → `Fulfilled` → `Invoiced`) | Invalidates caches & records `FulfilledAt` |
 | `GET` | `/api/invoices` | Paginated invoice reconciliation feed (`status` filter) | Direct EF Core `AsNoTracking()` query |
 | `POST` | `/api/invoices/{id}/pay` | Mark invoice paid and transition linked order to `Invoiced` | Invalidates order & analytics caches |
 | `GET` | `/api/analytics/summary` | Revenue, pending A/R, avg fulfillment hours, cache hit ratio | Read-through Redis (`X-Cache: HIT\|MISS`) |
@@ -101,37 +120,21 @@ docker compose up --build -d
 - **API Swagger Docs:** http://localhost:8080/swagger
 - **Health Check:** http://localhost:8080/health
 
-Tear down cleanly:
-
 ```bash
 docker compose down -v
 ```
 
 ### Option 2: Local Development (SQLite Fallback Mode, No Docker Required)
 
-**Backend:**
-
 ```bash
+# Backend
 cd backend/OrderFlow.Api
 USE_SQLITE=true REDIS_CONNECTION="" dotnet run --urls http://localhost:8080
-```
 
-**Frontend:**
-
-```bash
+# Frontend (new terminal)
 cd frontend
-npm install
-npm run dev
+npm install && npm run dev
 ```
-
-### Option 3: One-Click Deploy to Render (`render.yaml` Blueprint)
-
-1. Push/connect this repository in the [Render Dashboard](https://dashboard.render.com/blueprints).
-2. Click **New Blueprint Instance** and select `orderflow-dotnet-react`.
-3. Render provisions:
-   - `orderflow-redis` (free managed Key Value cache)
-   - `orderflow-api` (ASP.NET Core 8 Docker Web Service running SQLite + Redis cache)
-   - `orderflow-web` (free React Static Site automatically wired to `orderflow-api`'s `RENDER_EXTERNAL_URL`)
 
 ---
 
@@ -143,8 +146,7 @@ dotnet test backend/OrderFlow.Tests/OrderFlow.Tests.csproj
 
 # Frontend Vitest component/API tests + TypeScript production build
 cd frontend
-npm test
-npm run build
+npm test && npm run build
 ```
 
 ---
