@@ -1,0 +1,84 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: orderflow-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "OrderFlow@2026!"
+      MSSQL_PID: "Express"
+    ports:
+      - "1433:1433"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'OrderFlow@2026!' -C -Q 'SELECT 1' || /opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P 'OrderFlow@2026!' -Q 'SELECT 1'"
+        ]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 10
+    networks:
+      - orderflow-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: orderflow-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - orderflow-net
+
+  orderflow-api:
+    build:
+      context: ./backend/OrderFlow.Api
+      dockerfile: Dockerfile
+    container_name: orderflow-api
+    environment:
+      ASPNETCORE_URLS: "http://+:8080"
+      USE_SQLITE: "false"
+      SQLSERVER_CONNECTION: "Server=sqlserver,1433;Database=OrderFlowDb;User Id=sa;Password=OrderFlow@2026!;TrustServerCertificate=True;"
+      REDIS_CONNECTION: "redis:6379"
+      CACHE_TTL_SECONDS: "45"
+    ports:
+      - "8080:8080"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health"]
+      interval: 10s
+      timeout: 5s
+      start_period: 15s
+      retries: 5
+    networks:
+      - orderflow-net
+
+  orderflow-web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: orderflow-web
+    ports:
+      - "3000:80"
+    depends_on:
+      orderflow-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - orderflow-net
+
+networks:
+  orderflow-net:
+    driver: bridge
