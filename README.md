@@ -124,6 +124,15 @@ npm install
 npm run dev
 ```
 
+### Option 3: One-Click Deploy to Render (`render.yaml` Blueprint)
+
+1. Push/connect this repository in the [Render Dashboard](https://dashboard.render.com/blueprints).
+2. Click **New Blueprint Instance** and select `orderflow-dotnet-react`.
+3. Render provisions:
+   - `orderflow-redis` (free managed Key Value cache)
+   - `orderflow-api` (ASP.NET Core 8 Docker Web Service running SQLite + Redis cache)
+   - `orderflow-web` (free React Static Site automatically wired to `orderflow-api`'s `RENDER_EXTERNAL_URL`)
+
 ---
 
 ## Running Automated Tests

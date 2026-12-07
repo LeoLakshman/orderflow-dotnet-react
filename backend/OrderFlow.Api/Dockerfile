@@ -21,4 +21,4 @@ USER $APP_UID
 ENV ASPNETCORE_URLS=http://+:8080
 EXPOSE 8080
 
-ENTRYPOINT ["dotnet", "OrderFlow.Api.dll"]
+ENTRYPOINT ["sh", "-c", "ASPNETCORE_URLS=\"http://+:${PORT:-8080}\" exec dotnet OrderFlow.Api.dll"]

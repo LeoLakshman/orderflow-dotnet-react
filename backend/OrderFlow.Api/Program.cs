@@ -28,14 +28,46 @@ builder.Services.AddDbContext<OrderFlowDbContext>((sp, options) =>
     }
 });
 
-var redisConnection = builder.Configuration["REDIS_CONNECTION"]
+var rawRedis = builder.Configuration["REDIS_CONNECTION"]
     ?? Environment.GetEnvironmentVariable("REDIS_CONNECTION");
 
-if (!string.IsNullOrWhiteSpace(redisConnection))
+static string NormalizeRedisConnection(string input)
 {
+    if (!input.StartsWith("redis://", StringComparison.OrdinalIgnoreCase) &&
+        !input.StartsWith("rediss://", StringComparison.OrdinalIgnoreCase))
+    {
+        return input;
+    }
+
+    var uri = new Uri(input);
+    var hostPort = $"{uri.Host}:{(uri.Port > 0 ? uri.Port : 6379)}";
+    var parts = new List<string> { hostPort };
+    if (!string.IsNullOrEmpty(uri.UserInfo))
+    {
+        var userInfo = uri.UserInfo.Split(':', 2);
+        if (userInfo.Length == 2 && !string.IsNullOrEmpty(userInfo[1]))
+        {
+            if (!string.IsNullOrEmpty(userInfo[0]))
+            {
+                parts.Add($"user={Uri.UnescapeDataString(userInfo[0])}");
+            }
+            parts.Add($"password={Uri.UnescapeDataString(userInfo[1])}");
+        }
+    }
+    if (uri.Scheme.Equals("rediss", StringComparison.OrdinalIgnoreCase))
+    {
+        parts.Add("ssl=true");
+    }
+    parts.Add("abortConnect=false");
+    return string.Join(",", parts);
+}
+
+if (!string.IsNullOrWhiteSpace(rawRedis))
+{
+    var normalizedRedis = NormalizeRedisConnection(rawRedis.Trim());
     builder.Services.AddStackExchangeRedisCache(options =>
     {
-        options.Configuration = redisConnection;
+        options.Configuration = normalizedRedis;
         options.InstanceName = "OrderFlow:";
     });
 }
