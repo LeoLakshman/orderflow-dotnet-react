@@ -157,8 +157,8 @@ npm test && npm run build
 2. **Atomic Cache-Epoch Invalidation in Redis:** Instead of scanning and deleting wildcard keys (`KEYS orders:*`), `CacheService` embeds a shared version token (`orderflow:cache_version`) into read keys. Any write (`POST /api/orders`, `PATCH /status`, `POST /pay`) rotates the version token in `O(1)` time, instantly invalidating all paginated and filtered query caches.
 3. **Resilient Layered REST Design:** Input validation is enforced declaratively with `FluentValidation`, domain errors (`KeyNotFoundException`, `InvalidOperationException`) map cleanly to RFC 7807 `ProblemDetails` via `GlobalExceptionMiddleware`, and transient Redis outages degrade gracefully without dropping requests.
 
+<!-- repo-gardener:start -->
 ---
 
-<!-- repo-gardener:start -->
-<sub>Automated hygiene check by **repo-gardener** · Last verified: 2026-12-23 06:23 UTC · Markdown docs audited: 1 · Checks passed: 5/5</sub>
+<sub>Automated hygiene check by **repo-gardener** · Last verified: 2026-12-23 14:21 UTC · Markdown docs audited: 1 · Checks passed: 5/5</sub>
 <!-- repo-gardener:end -->
